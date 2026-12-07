@@ -1,43 +1,36 @@
 <template>
   <div class="question-wrapper">
     <h1 class="page-title">Data Visualization Questionnaire</h1>
-    <div class="timer">{{ formattedTime }}</div>
-    <SurveyComponent :model="survey" />
+    <ProgressTimeline :step="step" />
+    <SurveyComponent v-if="questionNumber" :model="survey" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { onMounted } from 'vue'
 import { SurveyComponent } from 'survey-vue3-ui'
 import { Model } from 'survey-core'
 import 'survey-core/survey-core.min.css'
 import { useRoute, useRouter } from 'vue-router'
-import { timings, answers } from '../store/survey.js'
+import ProgressTimeline from '../components/ProgressTimeline.vue'
+import { useBlockBack, allowNavigation } from '../composables/useBlockBack.js'
+useBlockBack()
+import { timings, answers, questionOrder } from '../store/survey.js'
+import { stimuli } from '../data/stimuli.js'
+import { questionTitles } from '../data/questions.js'
 
 const route = useRoute()
 const router = useRouter()
-const elapsed = ref(0)
-let startTime = 0
-let timerInterval = null
 
-const formattedTime = computed(() => {
-  const s = Math.floor(elapsed.value / 1000)
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-})
+const step = Number(route.params.step)
+const questionNumber = questionOrder.value[step - 1]
 
-onMounted(() => {
-  startTime = Date.now()
-  timerInterval = setInterval(() => { elapsed.value = Date.now() - startTime }, 1000)
-})
-onUnmounted(() => { clearInterval(timerInterval) })
-
-const images = {
-  'word-scale': '/src/assets/images/word-scale/question3.png',
-  'full-size':  '/src/assets/images/full-size/question3.png',
-  'written':    '/src/assets/images/written/question3.png',
+if (!Number.isInteger(step) || step < 1 || step > 4 || questionOrder.value.length !== 4 || !questionNumber) {
+  router.replace({ name: 'consent' })
 }
 
-const imageSrc = images[route.params.type] ?? ''
+let startTime = 0
+onMounted(() => { startTime = Date.now() })
 
 const survey = new Model({
   showQuestionNumbers: false,
@@ -49,15 +42,15 @@ const survey = new Model({
       elements: [
         {
           type: 'html',
-          name: 'image3',
-          html: `<img src="${imageSrc}" alt="Question 3 image" style="max-width:100%;max-height:400px;display:block;margin:0 auto;border-radius:8px;" />`,
+          name: `image${questionNumber}`,
+          html: stimuli[route.params.type]?.[questionNumber] ?? '',
         },
         {
           type: 'comment',
-          name: 'answer3',
-          title: "Question 3 : What's the least number of suggestions given to one participant",
+          name: `answer${questionNumber}`,
+          title: `Question ${step} : ${questionTitles[questionNumber]}`,
           isRequired: true,
-          rows: 8,
+          rows: 1,
         },
       ],
     },
@@ -65,9 +58,10 @@ const survey = new Model({
 })
 
 survey.onComplete.add(() => {
-  answers[3] = survey.data.answer3 ?? ''
-  timings[3] = Date.now() - startTime
-  router.push({ name: 'recall', params: { type: route.params.type, questionNumber: '3' } })
+  answers[questionNumber] = survey.data[`answer${questionNumber}`] ?? ''
+  timings[questionNumber] = Date.now() - startTime
+  allowNavigation()
+  router.replace({ name: 'recall', params: { type: route.params.type, questionNumber: String(questionNumber) } })
 })
 </script>
 
@@ -111,6 +105,7 @@ survey.onComplete.add(() => {
 }
 
 :deep(textarea) {
-  min-height: 200px;
+  min-height: unset;
+  resize: none;
 }
 </style>

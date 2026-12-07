@@ -4,24 +4,19 @@
       <h1 class="page-title">Data Visualization Questionnaire</h1>
       <h2>Welcome</h2>
       <div class="form-group">
-        <label for="firstName">First Name</label>
+        <label for="participantNumber">Participant Number</label>
         <input
-          id="firstName"
-          v-model="firstName"
-          type="text"
-          placeholder="Enter your first name"
+          id="participantNumber"
+          v-model="participantInput"
+          type="number"
+          min="1"
+          :max="PARTICIPANT_COUNT"
+          step="1"
+          placeholder="Enter your participant number"
         />
+        <p v-if="error" class="error-text">{{ error }}</p>
       </div>
-      <div class="form-group">
-        <label for="lastName">Last Name</label>
-        <input
-          id="lastName"
-          v-model="lastName"
-          type="text"
-          placeholder="Enter your last name"
-        />
-      </div>
-      <button class="next-btn" :disabled="!firstName || !lastName" @click="handleNext">
+      <button class="next-btn" :disabled="!isValid" @click="handleNext">
         Next
       </button>
     </div>
@@ -29,17 +24,35 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { userName } from '../store/survey.js'
+import { consented, participantNumber, selectedType, questionOrder } from '../store/survey.js'
+import { resolveParticipant, PARTICIPANT_COUNT } from '../data/participants.js'
 
-const firstName = ref('')
-const lastName = ref('')
+const participantInput = ref('')
+const error = ref('')
 const router = useRouter()
 
+if (!consented.value) {
+  router.replace({ name: 'consent' })
+}
+
+const isValid = computed(() => {
+  const n = Number(participantInput.value)
+  return participantInput.value !== '' && Number.isInteger(n) && n >= 1 && n <= PARTICIPANT_COUNT
+})
+
 function handleNext() {
-  userName.first = firstName.value
-  userName.last = lastName.value
+  if (!isValid.value) {
+    error.value = 'Please enter a valid participant number.'
+    return
+  }
+  error.value = ''
+  const n = Number(participantInput.value)
+  const { type, order } = resolveParticipant(n)
+  participantNumber.value = n
+  selectedType.value = type
+  questionOrder.value = order
   router.push({ name: 'select-type' })
 }
 </script>
@@ -104,6 +117,12 @@ input {
 
 input:focus {
   border-color: #4a90e2;
+}
+
+.error-text {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #d9534f;
 }
 
 .next-btn {

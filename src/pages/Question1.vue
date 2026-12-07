@@ -2,42 +2,21 @@
   <div class="question-wrapper">
     <h1 class="page-title">Data Visualization Questionnaire</h1>
     <div class="trial-badge">Trial Question</div>
-    <div class="timer">{{ formattedTime }}</div>
     <SurveyComponent :model="survey" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { SurveyComponent } from 'survey-vue3-ui'
 import { Model } from 'survey-core'
 import 'survey-core/survey-core.min.css'
 import { useRoute, useRouter } from 'vue-router'
+import { useBlockBack, allowNavigation } from '../composables/useBlockBack.js'
+useBlockBack()
+import { stimuli } from '../data/stimuli.js'
 
 const route = useRoute()
 const router = useRouter()
-const elapsed = ref(0)
-let startTime = 0
-let timerInterval = null
-
-const formattedTime = computed(() => {
-  const s = Math.floor(elapsed.value / 1000)
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-})
-
-onMounted(() => {
-  startTime = Date.now()
-  timerInterval = setInterval(() => { elapsed.value = Date.now() - startTime }, 1000)
-})
-onUnmounted(() => { clearInterval(timerInterval) })
-
-const images = {
-  'word-scale': '/src/assets/images/word-scale/question1.png',
-  'full-size':  '/src/assets/images/full-size/question1.png',
-  'written':    '/src/assets/images/written/question1.png',
-}
-
-const imageSrc = images[route.params.type] ?? ''
 
 const survey = new Model({
   showQuestionNumbers: false,
@@ -50,14 +29,14 @@ const survey = new Model({
         {
           type: 'html',
           name: 'image1',
-          html: `<img src="${imageSrc}" alt="Question 1 image" style="max-width:100%;max-height:400px;display:block;margin:0 auto;border-radius:8px;" />`,
+          html: stimuli[route.params.type]?.[1] ?? '',
         },
         {
           type: 'comment',
           name: 'answer1',
-          title: 'Question 1 : Which familiarity rating has the most participants ?',
+          title: 'Trial question : Which familiarity rating has the most participants ?',
           isRequired: true,
-          rows: 8,
+          rows: 1,
         },
       ],
     },
@@ -65,7 +44,8 @@ const survey = new Model({
 })
 
 survey.onComplete.add(() => {
-  router.push({ name: 'trial-complete', params: { type: route.params.type } })
+  allowNavigation()
+  router.replace({ name: 'trial-complete', params: { type: route.params.type } })
 })
 </script>
 
@@ -121,6 +101,7 @@ survey.onComplete.add(() => {
 }
 
 :deep(textarea) {
-  min-height: 200px;
+  min-height: unset;
+  resize: none;
 }
 </style>

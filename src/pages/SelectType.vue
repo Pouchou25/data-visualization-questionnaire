@@ -2,68 +2,43 @@
   <div class="select-container">
     <h1 class="page-title">Data Visualization Questionnaire</h1>
 
-    <!-- Step 1: pick a type -->
-    <template v-if="step === 'select'">
-      <div class="cards">
-        <div
-          v-for="option in options"
-          :key="option"
-          class="card"
-          :class="{ selected: selected === option }"
-          @click="selected = option"
-        >
-          {{ option }}
-        </div>
+    <div class="instructions-box">
+      <div class="purpose">
+        <p class="purpose-label">Purpose of the study</p>
+        <p class="purpose-text">This study investigates the readability and memorability of data visualizations. You will be shown a series of charts and asked to answer questions about them.</p>
       </div>
-      <button class="confirm-btn" :disabled="!selected" @click="confirm">
-        Confirm
-      </button>
-    </template>
-
-    <!-- Step 2: instructions -->
-    <template v-else-if="step === 'instructions'">
-      <div class="instructions-box">
-        <h2 class="instructions-title">Instructions</h2>
-        <ul class="instructions-list">
-          <li>You will start with a <strong>trial question</strong> to get familiar with the interface — it will not be recorded.</li>
-          <li>You will then answer <strong>4 real questions</strong>, each following the same 3-step format:</li>
-          <li style="list-style:none;padding-left:1rem;">
-            <ol class="substeps">
-              <li><strong>Reading</strong> — a visualization is shown, read it carefully and answer the question.</li>
-              <li><strong>Recall</strong> — the image disappears, answer the same question from memory.</li>
-              <li><strong>Feedback</strong> — rate the visualization and share your takeaways.</li>
-            </ol>
-          </li>
-          <li>A <strong>timer</strong> runs during each question — take your time but answer as accurately as possible.</li>
-        </ul>
-        <p class="instructions-type">Your visualization type: <strong>{{ selected }}</strong></p>
-        <button class="start-btn" @click="start">Start</button>
-      </div>
-    </template>
+      <h2 class="instructions-title">Instructions</h2>
+      <ul class="instructions-list">
+        <li>You will start with a <strong>trial question</strong> to get familiar with the interface — it will not be recorded.</li>
+        <li>You will then answer <strong>4 real questions</strong>, each following the same 3-step format:</li>
+        <li style="list-style:none;padding-left:1rem;">
+          <ol class="substeps">
+            <li><strong>Reading</strong> — a visualization is shown, read it carefully and answer the question.</li>
+            <li><strong>Recall</strong> — the image disappears, answer the same question from memory.</li>
+            <li><strong>Feedback</strong> — rate the visualization and share your takeaways.</li>
+          </ol>
+        </li>
+      </ul>
+      <p class="instructions-type">Your visualization type: <strong>{{ typeLabels[selectedType] ?? selectedType }}</strong></p>
+      <button class="start-btn" @click="start">Start</button>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { selectedType, participantNumber } from '../store/survey.js'
 
-const typeSlug = {
-  'Word Scale': 'word-scale',
-  'Full Size': 'full-size',
-  'Written': 'written',
-}
+const typeLabels = { 'word-scale': 'Word Scale', 'full-size': 'Full Size', 'written': 'Written' }
 
-const options = ['Word Scale', 'Full Size', 'Written']
-const selected = ref(null)
-const step = ref('select')
 const router = useRouter()
 
-function confirm() {
-  step.value = 'instructions'
+if (!participantNumber.value || !selectedType.value) {
+  router.replace({ name: 'consent' })
 }
 
 function start() {
-  router.push({ name: 'question-1', params: { type: typeSlug[selected.value] } })
+  router.replace({ name: 'background', params: { type: selectedType.value } })
 }
 </script>
 
@@ -86,60 +61,31 @@ function start() {
   margin: 0;
 }
 
-.cards {
+.purpose {
+  background: #f0f6ff;
+  border-left: 3px solid #4a90e2;
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
   display: flex;
-  gap: 2rem;
+  flex-direction: column;
+  gap: 0.3rem;
+  align-self: stretch;
 }
 
-.card {
-  width: 160px;
-  height: 160px;
-  background: #fff;
-  border: 2px solid #d0d0d0;
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #1a1a2e;
-  cursor: pointer;
-  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
-  user-select: none;
-}
-
-.card:hover {
-  border-color: #4a90e2;
-  box-shadow: 0 6px 20px rgba(74, 144, 226, 0.2);
-  transform: translateY(-3px);
-}
-
-.card.selected {
-  border-color: #4a90e2;
-  background-color: #eaf2fd;
+.purpose-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
   color: #4a90e2;
+  margin: 0;
 }
 
-.confirm-btn {
-  padding: 0.75rem 2.5rem;
-  background-color: #4a90e2;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.confirm-btn:hover:not(:disabled) {
-  background-color: #357abd;
-}
-
-.confirm-btn:disabled {
-  background-color: #b0c8e8;
-  cursor: not-allowed;
+.purpose-text {
+  font-size: 0.9rem;
+  color: #444;
+  line-height: 1.55;
+  margin: 0;
 }
 
 .instructions-box {

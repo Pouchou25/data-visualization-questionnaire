@@ -1,39 +1,32 @@
 <template>
   <div class="question-wrapper">
     <h1 class="page-title">Data Visualization Questionnaire</h1>
+    <ProgressTimeline :step="step" />
     <div class="recall-notice">The image is no longer visible. Answer from memory.</div>
-    <div class="timer">{{ formattedTime }}</div>
     <SurveyComponent :model="survey" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { onMounted } from 'vue'
 import { SurveyComponent } from 'survey-vue3-ui'
 import { Model } from 'survey-core'
 import 'survey-core/survey-core.min.css'
 import { useRoute, useRouter } from 'vue-router'
-import { recallAnswers, recallTimings } from '../store/survey.js'
+import ProgressTimeline from '../components/ProgressTimeline.vue'
+import { useBlockBack, allowNavigation } from '../composables/useBlockBack.js'
+useBlockBack()
+import { recallAnswers, recallTimings, questionOrder } from '../store/survey.js'
 import { questionTitles, recallTitles } from '../data/questions.js'
 
 const route = useRoute()
 const router = useRouter()
 
 const questionNumber = Number(route.params.questionNumber)
-const elapsed = ref(0)
+const step = questionOrder.value.indexOf(questionNumber) + 1
 let startTime = 0
-let timerInterval = null
 
-const formattedTime = computed(() => {
-  const s = Math.floor(elapsed.value / 1000)
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-})
-
-onMounted(() => {
-  startTime = Date.now()
-  timerInterval = setInterval(() => { elapsed.value = Date.now() - startTime }, 1000)
-})
-onUnmounted(() => { clearInterval(timerInterval) })
+onMounted(() => { startTime = Date.now() })
 
 const survey = new Model({
   showQuestionNumbers: false,
@@ -46,9 +39,9 @@ const survey = new Model({
         {
           type: 'comment',
           name: `recall_answer${questionNumber}`,
-          title: recallTitles[questionNumber] ?? questionTitles[questionNumber] ?? `Recall Question ${questionNumber}`,
+          title: `Recall Question ${step} : ${recallTitles[questionNumber] ?? questionTitles[questionNumber] ?? ''}`,
           isRequired: true,
-          rows: 8,
+          rows: 1,
         },
       ],
     },
@@ -58,7 +51,8 @@ const survey = new Model({
 survey.onComplete.add(() => {
   recallAnswers[questionNumber] = survey.data[`recall_answer${questionNumber}`] ?? ''
   recallTimings[questionNumber] = Date.now() - startTime
-  router.push({ name: 'feedback', params: { type: route.params.type, questionNumber: String(questionNumber) } })
+  allowNavigation()
+  router.replace({ name: 'feedback', params: { type: route.params.type, questionNumber: String(questionNumber) } })
 })
 </script>
 
@@ -113,6 +107,7 @@ survey.onComplete.add(() => {
 }
 
 :deep(textarea) {
-  min-height: 200px;
+  min-height: unset;
+  resize: none;
 }
 </style>

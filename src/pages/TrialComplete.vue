@@ -14,12 +14,15 @@
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
+import { useBlockBack, allowNavigation } from '../composables/useBlockBack.js'
+useBlockBack()
 
 const route = useRoute()
 const router = useRouter()
 
 function start() {
-  router.push({ name: 'question-2', params: { type: route.params.type } })
+  allowNavigation()
+  router.replace({ name: 'question', params: { type: route.params.type, step: '1' } })
 }
 </script>
 

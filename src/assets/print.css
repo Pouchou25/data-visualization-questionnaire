@@ -1,0 +1,104 @@
+/* Print / save-as-PDF styles (Ctrl+P).
+   Goal: the printed sheet looks like the page on screen — same cards, colours
+   and accents — without blank pages or text split mid-sentence.
+   Rules use !important because page layout lives in scoped component styles,
+   whose [data-v-*] selectors otherwise win on specificity. */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  /* Browsers drop backgrounds and borders by default; keep them. */
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    min-height: 0 !important;
+    /* the grey backdrop would ink every sheet edge to edge */
+    background: #fff !important;
+  }
+
+  /* Page wrappers fill the viewport on screen; on paper that means blank
+     sheets and content pinned to the middle of the first one. */
+  .consent-container,
+  .login-container,
+  .select-container,
+  .question-wrapper,
+  .thankyou-wrapper {
+    display: block !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  /* Cards keep their shape and padding; the shadow prints as a grey smudge,
+     so it becomes a hairline border instead. Width follows the paper. */
+  .consent-box,
+  .login-box,
+  .instructions-box,
+  .card,
+  .sd-body {
+    box-shadow: none !important;
+    border: 1px solid #e3ecf8 !important;
+    border-radius: 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+  }
+
+  .page-title,
+  .section-title,
+  .form-title {
+    margin-top: 0 !important;
+  }
+
+  /* Break control: never strand a heading at the foot of a page, and keep
+     short blocks (callouts, list items, figures) whole. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid-page;
+    break-inside: avoid;
+  }
+
+  p,
+  li,
+  img,
+  svg,
+  figure,
+  tr,
+  .purpose,
+  .contact,
+  .ombudsman,
+  .substeps {
+    break-inside: avoid;
+  }
+
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* Visualisation stimuli and any wide media must not run off the sheet. */
+  img,
+  svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* Long documents (the consent form) must be allowed to flow across pages. */
+  .consent-box,
+  .consent-box section {
+    break-inside: auto;
+  }
+}
